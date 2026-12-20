@@ -169,11 +169,11 @@ class Badge {
       }
       /* the clip is stiff: it can lean in the slot but not fold down over the card */
       const c = P[N - 1], s0 = P[N].p; v.subVectors(c.p, s0); let ly = v.dot(b.y); const lx = v.dot(b.x), lz = v.dot(b.z);
-      /* the carabiner always points up out of the hole: it may lean to the sides and tip a little forward or back, never down over the card */
+      /* the carabiner always points up out of the hole and rests a little toward the viewer, on the face of the card: never down over it, never back behind the plastic */
       if (ly < .5) { const f = (.5 - ly); c.p.addScaledVector(b.y, f * .85); s0.addScaledVector(b.y, -f * .15); ly = .5; }
-      const mx = ly * 1.1, mz = ly * .55;
+      const mx = ly * 1.1, sg = b.z.z >= 0 ? 1 : -1, lo = ly * .15, hi = ly * .5, lzs = lz * sg;
       if (Math.abs(lx) > mx) { const f = (Math.abs(lx) - mx) * Math.sign(lx); c.p.addScaledVector(b.x, -f * .85); s0.addScaledVector(b.x, f * .15); }
-      if (Math.abs(lz) > mz) { const f = (Math.abs(lz) - mz) * Math.sign(lz); c.p.addScaledVector(b.z, -f * .85); s0.addScaledVector(b.z, f * .15); }
+      if (lzs < lo || lzs > hi) { const f = (lzs < lo ? lzs - lo : lzs - hi) * sg; c.p.addScaledVector(b.z, -f * .85); s0.addScaledVector(b.z, f * .15); }
       /* the last links of the strap stay above the hole too, so nothing folds down across the face */
       for (let k = N - 2, h = .5 + this.rest * .55; k >= N - 3; k--, h += this.rest * .55) { const q = P[k].p, hy = v.subVectors(q, s0).dot(b.y); if (hy < h) q.addScaledVector(b.y, h - hy); }
       if (D && it % 4 === 0) { v.set(0, 0, 0); D.b.forEach((w, i) => v.addScaledVector(P[N + 1 + i].p, w)); v.subVectors(D.to, v).multiplyScalar(.05 / D.b.reduce((s, w) => s + w * w, 0)); D.b.forEach((w, i) => P[N + 1 + i].p.addScaledVector(v, w)); }
@@ -231,10 +231,6 @@ class Badge {
 
   advance(dt) { const h = 1 / 240; this.acc = Math.min(this.acc + dt, .1); while (this.acc >= h) { this.step(h); this.acc -= h; } }
   render() {
-    if (!this.lay) {
-      /* the whole carabiner (crimp, swivel, ring) holds the badge, so it is drawn last, over the card and the straps: the plastic never covers it */
-      this.lay = 1; let n = 10; this.clip.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthFunc = THREE.AlwaysDepth; o.renderOrder = n++; } });
-    }
     this.pose(); this.R.render(this.scene, this.cam);
   }
   wake() { if (this.raf || this.dead) return; this.prev = performance.now(); const f = (n) => { this.raf = 0; if (this.dead || !this.seen) return; this.advance(Math.min(.1, (n - this.prev) / 1000)); this.prev = n; this.render(); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
