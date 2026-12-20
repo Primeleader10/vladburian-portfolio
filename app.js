@@ -77,7 +77,12 @@ class DCLogic {
       setTimeout(function () { var c = live[key]; if (c && c.componentWillUnmount) c.componentWillUnmount(); if (loader.parentNode) loader.parentNode.removeChild(loader); if (wipe && wipe.parentNode) wipe.parentNode.removeChild(wipe); window.dispatchEvent(new Event('resize')); }, 2100);
     }
     setTimeout(finish, calm ? 300 : secs * 1000 + 700);
-    var past = function () { document.documentElement.classList.toggle('past', window.scrollY > window.innerHeight * 0.6); };
+    var foot = document.getElementById('b-contact');
+    var past = function () {
+      var h = document.documentElement; h.classList.toggle('past', window.scrollY > window.innerHeight * 0.6);
+      /* the footer carries the same links, so the bar steps away when it arrives */
+      if (foot) h.classList.toggle('red', foot.getBoundingClientRect().top < 110);
+    };
     window.addEventListener('scroll', past, { passive: true }); past();
   };
 })();
