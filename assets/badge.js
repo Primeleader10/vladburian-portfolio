@@ -192,13 +192,23 @@ class Badge {
       this.hook.position.copy(SW); this.clip.worldToLocal(this.hook.position); }
     /* straps: two bands from the neck that meet in the crimp */
     const ends = P.slice(0, N).map((q) => q.p); ends[N - 1] = A; const curve = new THREE.CatmullRomCurve3(ends.reverse(), false, 'centripetal'), S = this.SEG, c = new THREE.Vector3(), T = new THREE.Vector3(), e = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), half = .205;
-    let len = 0; const last = new THREE.Vector3();
+    let len = 0; const last = new THREE.Vector3(), R = new THREE.Vector3(), C = new THREE.Vector3(), V = new THREE.Vector3();
     for (let k = 0; k <= S; k++) {
       const u = k / S; curve.getPoint(u, c); curve.getTangent(u, T); if (k) len += c.distanceTo(last); last.copy(c);
       e.copy(side).lerp(X.set(side.x < 0 ? -1 : 1, 0, 0), Math.min(1, u * 1.6)).addScaledVector(T, -e.dot(T)).normalize(); const nrm = new THREE.Vector3().crossVectors(e, T);
+      /* the end of the strap is clamped inside the crimp: it runs straight along the crimp, leaves it through the top
+         and only then bends into the free strap, so the band never cuts through the crimp's walls */
+      { const w = len < .27 ? 0 : len > .8 ? 1 : ((t) => t * t * (3 - 2 * t))((len - .27) / .53);
+        if (w < 1) { c.lerp(R.copy(A).addScaledVector(up, .1 + len), 1 - w); e.lerp(side, 1 - w).normalize(); nrm.lerp(fz, 1 - w).normalize(); } }
+      /* a slack strap folding back down slides over the crimp instead of passing through it */
+      if (len > .45) { C.subVectors(c, A); const ly = C.dot(up), lz = C.dot(fz), lx = C.dot(side), m = .12;
+        if (ly < .4 && ly > -.08 && Math.abs(lx) < .5 && Math.abs(lz) < m) c.addScaledVector(fz, (lz < 0 ? -m : m) - lz); }
       this.straps.forEach((s, i) => {
-        const sg = i ? 1 : -1, sp = Math.min(len, 6) * .085 * sg, z = sg * .022 + (k < 2 ? 0 : sg * .01), p = s.geometry.attributes.position, uv = s.geometry.attributes.uv, lift = k ? 0 : .12;
-        for (const [j, h] of [[0, -half], [1, half]]) { const q = k * 2 + j; p.setXYZ(q, c.x + e.x * (h + sp) + nrm.x * z + T.x * lift, c.y + e.y * (h + sp) + nrm.y * z + T.y * lift, c.z + e.z * (h + sp) + nrm.z * z + T.z * lift); uv.setXY(q, j, len / 2.46 - .1 + (i ? .5 : 0)); }
+        const sg = i ? 1 : -1, sp = Math.min(len, 6) * .085 * sg, z = sg * .022 + (k < 2 ? 0 : sg * .01), p = s.geometry.attributes.position, uv = s.geometry.attributes.uv, lift = 0;
+        for (const [j, h] of [[0, -half], [1, half]]) { const q = k * 2 + j; V.copy(c).addScaledVector(e, h + sp).addScaledVector(nrm, z).addScaledVector(T, lift);
+          if (len > .45) { C.subVectors(V, A); const ly = C.dot(up), lz = C.dot(fz), lx = C.dot(side), m = .085, sd = Math.sign(c.clone().sub(A).dot(fz)) || 1;
+            if (ly > -.06 && ly < .38 && Math.abs(lx) < .3 && Math.abs(lz) < m || ly > -.06 && ly < .38 && Math.abs(lx) < .3 && lz * sd < m) V.addScaledVector(fz, sd * m - lz); }
+          p.setXYZ(q, V.x, V.y, V.z); uv.setXY(q, j, len / 2.46 - .1 + (i ? .5 : 0)); }
       });
     }
     this.straps.forEach((s) => { s.geometry.attributes.position.needsUpdate = s.geometry.attributes.uv.needsUpdate = true; s.geometry.computeVertexNormals(); });
