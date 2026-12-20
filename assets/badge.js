@@ -100,7 +100,7 @@ class Badge {
     const pts = []; const hw = .115, top = -.03, bot = -.62; for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; pts.push(new THREE.Vector3(Math.cos(a) * hw, top - hw + Math.sin(a) * hw, 0)); } for (let i = 0; i <= 16; i++) { const a = Math.PI + Math.PI * i / 16; pts.push(new THREE.Vector3(Math.cos(a) * hw, bot + hw + Math.sin(a) * hw, 0)); }
     const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 120, .034, 14, true), steel); tube.castShadow = true; hook.add(tube);
     const gate = new THREE.Mesh(new THREE.CylinderGeometry(.046, .046, .2, 20), steel); gate.position.set(hw, -.3, 0); gate.castShadow = true; hook.add(gate);
-    const pin = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .13), steel); pin.position.set(hw + .02, -.24, 0); hook.add(pin); hook.rotation.y = .55; s.add(clip);
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .13), steel); pin.position.set(hw + .02, -.24, 0); hook.add(pin); this.hookTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.4); s.add(clip);
 
     /* woven strap */
     const weave = this.tex(256, 1536, (g, w, h) => {
@@ -177,10 +177,21 @@ class Badge {
   pose() {
     const P = this.P, N = this.N, b = this.basis(), m = new THREE.Matrix4().makeBasis(b.x, b.y, b.z);
     this.card.quaternion.setFromRotationMatrix(m); this.card.position.set(0, 0, 0); for (let i = 1; i < 5; i++) this.card.position.addScaledVector(P[N + i].p, .25);
-    const A = P[N - 1].p, up = new THREE.Vector3().subVectors(A, P[N].p).normalize(), side = b.x.clone().lerp(new THREE.Vector3(b.x.x < 0 ? -1 : 1, 0, 0), .35); side.addScaledVector(up, -side.dot(up)).normalize(); const fz = new THREE.Vector3().crossVectors(side, up);
-    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A).addScaledVector(b.z, .12 * Math.max(-1, Math.min(1, b.z.z * 3)));  /* drawing only: the carabiner sits a hair in front of the plastic on the side you see */
+    /* the carabiner hangs from the hole in the card and stays threaded through it: its axis may swing freely
+       within the card's plane but barely out of it, so the plastic never cuts into the metal. The crimp at the end
+       of the strap meets the carabiner's swivel wherever that ends up. */
+    const hole = this.card.position.clone().addScaledVector(b.y, this.H / 2 - .31), A0 = P[N - 1].p;
+    const toA = new THREE.Vector3().subVectors(A0, hole).normalize(), uz = toA.dot(b.z);
+    const hy = toA.clone().addScaledVector(b.z, Math.sign(uz) * Math.min(.09, Math.abs(uz)) - uz).normalize();
+    const SW = hole.clone().addScaledVector(hy, .6), up = new THREE.Vector3().subVectors(A0, SW); if (up.lengthSq() < 1e-6) up.copy(hy); up.normalize();
+    const A = this.clipAt = SW.clone().addScaledVector(up, .14), side = b.x.clone().lerp(new THREE.Vector3(b.x.x < 0 ? -1 : 1, 0, 0), .35); side.addScaledVector(up, -side.dot(up)).normalize(); const fz = new THREE.Vector3().crossVectors(side, up);
+    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A); this.clip.updateMatrixWorld();
+    { const hx = b.x.clone().addScaledVector(hy, -b.x.dot(hy)).normalize(), hz = new THREE.Vector3().crossVectors(hx, hy);
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy, hz));
+      this.hook.quaternion.copy(this.clip.quaternion).invert().multiply(q).multiply(this.hookTurn);
+      this.hook.position.copy(SW); this.clip.worldToLocal(this.hook.position); }
     /* straps: two bands from the neck that meet in the crimp */
-    const curve = new THREE.CatmullRomCurve3(P.slice(0, N).map((q) => q.p).reverse(), false, 'centripetal'), S = this.SEG, c = new THREE.Vector3(), T = new THREE.Vector3(), e = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), half = .205;
+    const ends = P.slice(0, N).map((q) => q.p); ends[N - 1] = A; const curve = new THREE.CatmullRomCurve3(ends.reverse(), false, 'centripetal'), S = this.SEG, c = new THREE.Vector3(), T = new THREE.Vector3(), e = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), half = .205;
     let len = 0; const last = new THREE.Vector3();
     for (let k = 0; k <= S; k++) {
       const u = k / S; curve.getPoint(u, c); curve.getTangent(u, T); if (k) len += c.distanceTo(last); last.copy(c);
