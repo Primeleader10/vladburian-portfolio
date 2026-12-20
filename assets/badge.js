@@ -100,7 +100,7 @@ class Badge {
     const pts = []; const hw = .115, top = -.03, bot = -.62; for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; pts.push(new THREE.Vector3(Math.cos(a) * hw, top - hw + Math.sin(a) * hw, 0)); } for (let i = 0; i <= 16; i++) { const a = Math.PI + Math.PI * i / 16; pts.push(new THREE.Vector3(Math.cos(a) * hw, bot + hw + Math.sin(a) * hw, 0)); }
     const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 120, .034, 14, true), steel); tube.castShadow = true; hook.add(tube);
     const gate = new THREE.Mesh(new THREE.CylinderGeometry(.046, .046, .2, 20), steel); gate.position.set(hw, -.3, 0); gate.castShadow = true; hook.add(gate);
-    const pin = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .13), steel); pin.position.set(hw + .02, -.24, 0); hook.add(pin); hook.rotation.y = 1.02; s.add(clip);
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .13), steel); pin.position.set(hw + .02, -.24, 0); hook.add(pin); hook.rotation.y = .55; s.add(clip);
 
     /* woven strap */
     const weave = this.tex(256, 1536, (g, w, h) => {
@@ -154,13 +154,13 @@ class Badge {
     const P = this.P, N = this.N, g = -52 * dt * dt, D = this.drag, f = dt * 120; this.time += dt;
     const want = D ? Math.min(1.22, Math.max(1, (this.anchor.distanceTo(D.to) - this.CLIP) / (this.rest * (N - 1)))) : 1;
     this.reel += (want - this.reel) * (1 - Math.pow(1 - (D ? .05 : this.time < 2.6 ? .006 : .03), f));
-    const wind = this.calm ? 0 : dt * dt, t = this.time, wx = (Math.sin(t * .9) + Math.sin(t * 1.7 + 1)) * .3 * wind, wz = Math.sin(t * .6 + 2) * .5 * wind;
+    const wind = this.calm ? 0 : dt * dt, t = this.time, wx = (Math.sin(t * .9) + Math.sin(t * 1.7 + 1)) * .12 * wind, wz = Math.sin(t * .6 + 2) * .2 * wind;
     const v = this._v ||= new THREE.Vector3();
-    P.forEach((q, i) => { if (!q.w) { q.p.copy(this.anchor); return; } const rope = i < N, k = Math.pow(rope ? .992 : (D ? .985 : .9972), f); v.subVectors(q.p, q.o).multiplyScalar(k); const m = v.length(); if (m > .22 * f) v.multiplyScalar(.22 * f / m); q.o.copy(q.p); q.p.add(v); q.p.y += g; q.p.x += wx; q.p.z += wz - q.p.z * 2.4 * dt * dt; });
+    P.forEach((q, i) => { if (!q.w) { q.p.copy(this.anchor); return; } const rope = i < N, k = Math.pow(rope ? .988 : (D ? .985 : .9952), f); v.subVectors(q.p, q.o).multiplyScalar(k); const m = v.length(); if (m > .22 * f) v.multiplyScalar(.22 * f / m); q.o.copy(q.p); q.p.add(v); q.p.y += g; q.p.x += wx; q.p.z += wz - q.p.z * 2.4 * dt * dt; });
     /* the strap untwists, so the badge turns back to the side it should show */
     const b = this.basis(), phi = Math.atan2(-b.x.z, b.x.x), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), om = this.phi === null ? 0 : wrap(phi - this.phi); this.phi = phi;
     if (Math.abs(b.y.y) > .25) {
-      const err = wrap(this.face - phi), tw = (err * (D ? 16 : 30) * dt * dt - om * 2.2 * dt) * (this.W / 2);
+      const err = wrap(this.face - phi), tw = (err * (D ? 10 : 17) * dt * dt - om * 1.9 * dt) * (this.W / 2);
       for (const [i, s] of [[1, -1], [2, 1], [3, -1], [4, 1]]) P[N + i].p.addScaledVector(b.z, -s * tw);
     }
     for (let it = 0; it < 16; it++) {
@@ -169,11 +169,10 @@ class Badge {
       }
       /* the clip is stiff: it can lean in the slot but not fold down over the card */
       const c = P[N - 1], s0 = P[N].p; v.subVectors(c.p, s0); let ly = v.dot(b.y); const lx = v.dot(b.x), lz = v.dot(b.z);
-      /* the carabiner always points up out of the hole and rests a little toward the viewer, on the face of the card: never down over it, never back behind the plastic */
-      if (ly < .5) { const f = (.5 - ly); c.p.addScaledVector(b.y, f * .85); s0.addScaledVector(b.y, -f * .15); ly = .5; }
-      const mx = ly * 1.1, sg = b.z.z >= 0 ? 1 : -1, lo = ly * .15, hi = ly * .5, lzs = lz * sg;
+      /* the carabiner always points up out of the hole: it may lean to the sides, never fold down over the card */
+      if (ly < .5) { const f = .5 - ly; c.p.addScaledVector(b.y, f * .85); s0.addScaledVector(b.y, -f * .15); ly = .5; }
+      const mx = ly * 1.1;
       if (Math.abs(lx) > mx) { const f = (Math.abs(lx) - mx) * Math.sign(lx); c.p.addScaledVector(b.x, -f * .85); s0.addScaledVector(b.x, f * .15); }
-      if (lzs < lo || lzs > hi) { const f = (lzs < lo ? lzs - lo : lzs - hi) * sg; c.p.addScaledVector(b.z, -f * .85); s0.addScaledVector(b.z, f * .15); }
       /* the last links of the strap stay above the hole too, so nothing folds down across the face */
       for (let k = N - 2, h = .5 + this.rest * .55; k >= N - 3; k--, h += this.rest * .55) { const q = P[k].p, hy = v.subVectors(q, s0).dot(b.y); if (hy < h) q.addScaledVector(b.y, h - hy); }
       if (D && it % 4 === 0) { v.set(0, 0, 0); D.b.forEach((w, i) => v.addScaledVector(P[N + 1 + i].p, w)); v.subVectors(D.to, v).multiplyScalar(.05 / D.b.reduce((s, w) => s + w * w, 0)); D.b.forEach((w, i) => P[N + 1 + i].p.addScaledVector(v, w)); }
@@ -188,7 +187,7 @@ class Badge {
     const P = this.P, N = this.N, b = this.basis(), m = new THREE.Matrix4().makeBasis(b.x, b.y, b.z);
     this.card.quaternion.setFromRotationMatrix(m); this.card.position.set(0, 0, 0); for (let i = 1; i < 5; i++) this.card.position.addScaledVector(P[N + i].p, .25);
     const A = P[N - 1].p, up = new THREE.Vector3().subVectors(A, P[N].p).normalize(), side = b.x.clone().lerp(new THREE.Vector3(b.x.x < 0 ? -1 : 1, 0, 0), .35); side.addScaledVector(up, -side.dot(up)).normalize(); const fz = new THREE.Vector3().crossVectors(side, up);
-    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A);
+    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A).addScaledVector(b.z, .12 * Math.max(-1, Math.min(1, b.z.z * 3)));
     /* straps: two bands from the neck that meet in the crimp */
     const curve = new THREE.CatmullRomCurve3(P.slice(0, N).map((q) => q.p).reverse(), false, 'centripetal'), S = this.SEG, c = new THREE.Vector3(), T = new THREE.Vector3(), e = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), half = .205;
     let len = 0; const last = new THREE.Vector3();
