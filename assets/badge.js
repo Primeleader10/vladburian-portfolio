@@ -179,6 +179,9 @@ class Badge {
       if (D && it % 4 === 0) { v.set(0, 0, 0); D.b.forEach((w, i) => v.addScaledVector(P[N + 1 + i].p, w)); v.subVectors(D.to, v).multiplyScalar(.05 / D.b.reduce((s, w) => s + w * w, 0)); D.b.forEach((w, i) => P[N + 1 + i].p.addScaledVector(v, w)); }
     }
     for (let i = N + 1; i < N + 5; i++) if (P[i].p.z < -1.8) P[i].p.z = -1.8;
+    /* a soft ceiling: a hard flick slows the badge down before it leaves the top of the screen */
+    const top = this.vh / 2 - .25;
+    for (let i = N; i < N + 5; i++) { const q = P[i]; if (q.p.y > top) { q.p.y = top + (q.p.y - top) * .4; q.o.y = q.p.y - Math.min(0, q.p.y - q.o.y) * .3; } }
   }
 
   pose() {
@@ -227,7 +230,13 @@ class Badge {
   flip() { this.face = this.face ? 0 : Math.PI; const P = this.P, N = this.N, b = this.basis(); for (const [i, s] of [[1, -1], [2, 1], [3, -1], [4, 1]]) P[N + i].o.addScaledVector(b.z, s * .045); for (let i = 1; i < 5; i++) P[N + i].o.y -= .03; this.wake(); }
 
   advance(dt) { const h = 1 / 240; this.acc = Math.min(this.acc + dt, .1); while (this.acc >= h) { this.step(h); this.acc -= h; } }
-  render() { this.pose(); this.R.render(this.scene, this.cam); }
+  render() {
+    if (!this.lay) {
+      /* the carabiner ring holds the badge, so it is drawn last and over the card: the plastic can never swallow it */
+      this.lay = 1; this.hook.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthFunc = THREE.AlwaysDepth; o.renderOrder = 10; } });
+    }
+    this.pose(); this.R.render(this.scene, this.cam);
+  }
   wake() { if (this.raf || this.dead) return; this.prev = performance.now(); const f = (n) => { this.raf = 0; if (this.dead || !this.seen) return; this.advance(Math.min(.1, (n - this.prev) / 1000)); this.prev = n; this.render(); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.R.dispose(); }
 }
