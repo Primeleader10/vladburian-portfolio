@@ -134,7 +134,7 @@ class Badge {
   /* ---------- verlet bodies: rope nodes, the slot point, four card corners ---------- */
   reset() {
     const P = this.P = [], N = this.N, a = this.anchor, add = (x, y, z, w) => { const p = new THREE.Vector3(x, y, z); P.push({ p, o: p.clone(), w }); };
-    const lift = this.calm ? 0 : (this.N - 1) * this.rest * .35 + .2;
+    const lift = this.calm ? 0 : (this.N - 1) * this.rest * .8 + .4;
     for (let i = 0; i < N; i++) add(a.x + (this.calm ? 0 : i * .05), a.y - i * this.rest * (this.calm ? 1 : .18), 0, i ? 1 : 0);
     const y = this.slotY + lift, w = .2, hx = this.W / 2, d = this.H - .3, sx = this.calm ? 0 : .35;
     add(sx, y, 0, w); add(sx - hx, y + .3, 0, w); add(sx + hx, y + .3, 0, w); add(sx - hx, y - d, 0, w); add(sx + hx, y - d, 0, w);
@@ -142,7 +142,7 @@ class Badge {
     for (let i = 0; i < N - 1; i++) link(i, i + 1, this.rest, true);
     link(N - 1, N, this.CLIP); for (let i = N; i < N + 5; i++) for (let j = i + 1; j < N + 5; j++) link(i, j);
     if (!this.calm) { for (let i = N; i < N + 5; i++) { P[i].o.x -= .012; } P[N + 3].o.x += .03; P[N + 4].o.x += .03; P[N + 2].o.z += .02; }
-    this.reel = this.calm ? 1 : .55; this.face = 0; this.phi = null; this.acc = 0; this.time = 0;
+    this.reel = this.calm ? 1 : .2; this.face = 0; this.phi = null; this.acc = 0; this.time = 0;
   }
 
   basis() {
@@ -151,43 +151,34 @@ class Badge {
   }
 
   step(dt) {
-    const P = this.P, N = this.N, g = -52 * dt * dt, D = this.drag, f = dt * 120; this.time += dt;
-    const want = D ? Math.min(1.22, Math.max(1, (this.anchor.distanceTo(D.to) - this.CLIP) / (this.rest * (N - 1)))) : 1;
-    this.reel += (want - this.reel) * (1 - Math.pow(1 - (D ? .05 : this.time < 2.6 ? .006 : .03), f));
-    const wind = this.calm ? 0 : dt * dt, t = this.time, wx = (Math.sin(t * .9) + Math.sin(t * 1.7 + 1)) * .12 * wind, wz = Math.sin(t * .6 + 2) * .2 * wind;
+    const P = this.P, N = this.N, g = -26 * dt * dt, D = this.drag; this.time += dt;
+    const want = D ? Math.min(2.1, Math.max(1, (this.anchor.distanceTo(D.to) - this.CLIP) / (this.rest * (N - 1)))) : 1;
+    this.reel += (want - this.reel) * (D ? .12 : this.time < 2.2 ? .011 : .035);
+    const wind = this.calm ? 0 : dt * dt, t = this.time, wx = (Math.sin(t * .9) + Math.sin(t * 1.7 + 1)) * .16 * wind, wz = Math.sin(t * .6 + 2) * .28 * wind;
     const v = this._v ||= new THREE.Vector3();
-    P.forEach((q, i) => { if (!q.w) { q.p.copy(this.anchor); return; } const rope = i < N, k = Math.pow(rope ? .988 : (D ? .985 : .9952), f); v.subVectors(q.p, q.o).multiplyScalar(k); const m = v.length(); if (m > .22 * f) v.multiplyScalar(.22 * f / m); q.o.copy(q.p); q.p.add(v); q.p.y += g; q.p.x += wx; q.p.z += wz - q.p.z * 2.4 * dt * dt; });
+    P.forEach((q, i) => { if (!q.w) { q.p.copy(this.anchor); return; } const rope = i < N, k = rope ? .985 : (D ? .99 : .9945); v.subVectors(q.p, q.o).multiplyScalar(k); const m = v.length(); if (m > .55) v.multiplyScalar(.55 / m); q.o.copy(q.p); q.p.add(v); q.p.y += g; q.p.x += wx; q.p.z += wz - q.p.z * .9 * dt * dt; });
     /* the strap untwists, so the badge turns back to the side it should show */
     const b = this.basis(), phi = Math.atan2(-b.x.z, b.x.x), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), om = this.phi === null ? 0 : wrap(phi - this.phi); this.phi = phi;
     if (Math.abs(b.y.y) > .25) {
       const err = wrap(this.face - phi), tw = (err * (D ? 10 : 17) * dt * dt - om * 1.9 * dt) * (this.W / 2);
       for (const [i, s] of [[1, -1], [2, 1], [3, -1], [4, 1]]) P[N + i].p.addScaledVector(b.z, -s * tw);
     }
-    for (let it = 0; it < 16; it++) {
+    for (let it = 0; it < 22; it++) {
       for (const l of this.L) {
         const a = P[l.i], c = P[l.j]; v.subVectors(c.p, a.p); const d = v.length() || 1e-6, r = l.rope ? l.r * this.reel : l.r; if (l.rope && d < r * .55 || !l.rope || d > r) { const tgt = l.rope && d < r ? r * .55 : r; v.multiplyScalar((d - tgt) / d / (a.w + c.w)); a.p.addScaledVector(v, a.w); c.p.addScaledVector(v, -c.w); }
       }
       /* the clip is stiff: it can lean in the slot but not fold down over the card */
-      const c = P[N - 1], s0 = P[N].p; v.subVectors(c.p, s0); let ly = v.dot(b.y); const lx = v.dot(b.x), lz = v.dot(b.z);
-      /* the carabiner always points up out of the hole: it may lean to the sides, never fold down over the card */
-      if (ly < .5) { const f = .5 - ly; c.p.addScaledVector(b.y, f * .85); s0.addScaledVector(b.y, -f * .15); ly = .5; }
-      const mx = ly * 1.1;
-      if (Math.abs(lx) > mx) { const f = (Math.abs(lx) - mx) * Math.sign(lx); c.p.addScaledVector(b.x, -f * .85); s0.addScaledVector(b.x, f * .15); }
-      /* the last links of the strap stay above the hole too, so nothing folds down across the face */
-      for (let k = N - 2, h = .5 + this.rest * .55; k >= N - 3; k--, h += this.rest * .55) { const q = P[k].p, hy = v.subVectors(q, s0).dot(b.y); if (hy < h) q.addScaledVector(b.y, h - hy); }
-      if (D && it % 4 === 0) { v.set(0, 0, 0); D.b.forEach((w, i) => v.addScaledVector(P[N + 1 + i].p, w)); v.subVectors(D.to, v).multiplyScalar(.05 / D.b.reduce((s, w) => s + w * w, 0)); D.b.forEach((w, i) => P[N + 1 + i].p.addScaledVector(v, w)); }
+      const c = P[N - 1], ly = v.subVectors(c.p, P[N].p).dot(b.y); if (ly < .45) { const f = (.45 - ly) * .3; c.p.addScaledVector(b.y, f); P[N].p.addScaledVector(b.y, -f * .2); }
+      if (D && it % 2 === 0) { v.set(0, 0, 0); D.b.forEach((w, i) => v.addScaledVector(P[N + 1 + i].p, w)); v.subVectors(D.to, v).multiplyScalar(.16 / D.b.reduce((s, w) => s + w * w, 0)); D.b.forEach((w, i) => P[N + 1 + i].p.addScaledVector(v, w)); }
     }
     for (let i = N + 1; i < N + 5; i++) if (P[i].p.z < -1.8) P[i].p.z = -1.8;
-    /* a soft ceiling: a hard flick slows the badge down before it leaves the top of the screen */
-    const top = this.vh / 2 - .25;
-    for (let i = N; i < N + 5; i++) { const q = P[i]; if (q.p.y > top) { q.p.y = top + (q.p.y - top) * .4; q.o.y = q.p.y - Math.min(0, q.p.y - q.o.y) * .3; } }
   }
 
   pose() {
     const P = this.P, N = this.N, b = this.basis(), m = new THREE.Matrix4().makeBasis(b.x, b.y, b.z);
     this.card.quaternion.setFromRotationMatrix(m); this.card.position.set(0, 0, 0); for (let i = 1; i < 5; i++) this.card.position.addScaledVector(P[N + i].p, .25);
     const A = P[N - 1].p, up = new THREE.Vector3().subVectors(A, P[N].p).normalize(), side = b.x.clone().lerp(new THREE.Vector3(b.x.x < 0 ? -1 : 1, 0, 0), .35); side.addScaledVector(up, -side.dot(up)).normalize(); const fz = new THREE.Vector3().crossVectors(side, up);
-    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A).addScaledVector(b.z, .12 * Math.max(-1, Math.min(1, b.z.z * 3)));
+    this.clip.quaternion.setFromRotationMatrix(m.makeBasis(side, up, fz)); this.clip.position.copy(A).addScaledVector(b.z, .12 * Math.max(-1, Math.min(1, b.z.z * 3)));  /* drawing only: the carabiner sits a hair in front of the plastic on the side you see */
     /* straps: two bands from the neck that meet in the crimp */
     const curve = new THREE.CatmullRomCurve3(P.slice(0, N).map((q) => q.p).reverse(), false, 'centripetal'), S = this.SEG, c = new THREE.Vector3(), T = new THREE.Vector3(), e = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), half = .205;
     let len = 0; const last = new THREE.Vector3();
@@ -228,10 +219,8 @@ class Badge {
   }
   flip() { this.face = this.face ? 0 : Math.PI; const P = this.P, N = this.N, b = this.basis(); for (const [i, s] of [[1, -1], [2, 1], [3, -1], [4, 1]]) P[N + i].o.addScaledVector(b.z, s * .045); for (let i = 1; i < 5; i++) P[N + i].o.y -= .03; this.wake(); }
 
-  advance(dt) { const h = 1 / 240; this.acc = Math.min(this.acc + dt, .1); while (this.acc >= h) { this.step(h); this.acc -= h; } }
-  render() {
-    this.pose(); this.R.render(this.scene, this.cam);
-  }
+  advance(dt) { const h = 1 / 120; this.acc = Math.min(this.acc + dt, .1); while (this.acc >= h) { this.step(h); this.acc -= h; } }
+  render() { this.pose(); this.R.render(this.scene, this.cam); }
   wake() { if (this.raf || this.dead) return; this.prev = performance.now(); const f = (n) => { this.raf = 0; if (this.dead || !this.seen) return; this.advance(Math.min(.1, (n - this.prev) / 1000)); this.prev = n; this.render(); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.R.dispose(); }
 }
