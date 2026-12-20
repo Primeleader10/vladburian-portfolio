@@ -232,8 +232,8 @@ class Badge {
   advance(dt) { const h = 1 / 240; this.acc = Math.min(this.acc + dt, .1); while (this.acc >= h) { this.step(h); this.acc -= h; } }
   render() {
     if (!this.lay) {
-      /* the carabiner ring holds the badge, so it is drawn last and over the card: the plastic can never swallow it */
-      this.lay = 1; this.hook.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthFunc = THREE.AlwaysDepth; o.renderOrder = 10; } });
+      /* the whole carabiner (crimp, swivel, ring) holds the badge, so it is drawn last, over the card and the straps: the plastic never covers it */
+      this.lay = 1; let n = 10; this.clip.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthFunc = THREE.AlwaysDepth; o.renderOrder = n++; } });
     }
     this.pose(); this.R.render(this.scene, this.cam);
   }
