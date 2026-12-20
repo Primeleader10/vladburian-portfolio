@@ -36,6 +36,10 @@ html.loading #b-home [data-root]{transform:scale(1.12) translateY(5vh);filter:br
 #work,#about,#services,#contact{scroll-margin-top:0}
 /* the top bar sits on the page, fixed, and inverts whatever block is under it; it arrives with the first screen */
 body>[data-nav]{position:fixed!important;z-index:60!important;transition:opacity .9s ease .7s}
+body>[data-nav-ava]{position:fixed!important;z-index:61!important;transition:opacity .9s ease .7s}
+html.loading body>[data-nav-ava]{opacity:0;transition:none}
+body>[data-nav-ava]{transition:opacity .45s,transform .6s cubic-bezier(.16,1,.3,1)}
+html.red body>[data-nav-ava]{opacity:0;transform:translateY(-24px);pointer-events:none}
 html.loading body>[data-nav]{opacity:0;transition:none}
 body>[data-nav]{transition:opacity .45s,transform .6s cubic-bezier(.16,1,.3,1)}
 html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:none}
@@ -105,6 +109,7 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 #b-home [data-panel]>p{margin:22px 0 30px!important}
 #b-home [data-panel]>div:last-child{margin-top:26px!important}}
 [data-nav]{--e:cubic-bezier(.11,.82,.39,.92);display:none!important}
+[data-nav-ava]{display:none!important}
 [data-sr]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-roll]{position:relative;display:flex;align-items:center;overflow:hidden;padding:0 clamp(18px,1.823vw,35px);font-family:"Geist Mono",monospace;font-size:clamp(13px,1.042vw,20px);letter-spacing:.05em;line-height:1.25;text-transform:uppercase;white-space:nowrap;color:inherit!important;text-decoration:none;pointer-events:auto;transition:.5s var(--e)}
 [data-roll]::before,[data-roll]::after{position:absolute;top:50%;transform:translateY(-50%);transition:left .5s var(--e),right .5s var(--e)}
@@ -127,6 +132,7 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 [data-contact]:hover svg{transform:rotate(45deg)}
 [data-nav] :focus-visible{outline:2px solid currentColor;outline-offset:6px}
 @media(min-width:1000px){[data-nav]{display:flex!important}
+[data-nav-ava]{display:block!important}
 #b-home [data-ava],#b-home [data-menu]{display:none!important}}
 @media(prefers-reduced-motion:reduce){[data-roll]::before,[data-roll]::after,[data-o]>span,[data-c]>span,[data-contact]::before,[data-contact]::after,[data-contact] svg{transition-duration:.01s!important;transition-delay:0s!important}}
 /* ForMe */
@@ -375,8 +381,9 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 </button>
 </header>
 
+<a href="#top" aria-label="Vladyslav Burian, home" data-nav-ava style="position: absolute; z-index: 6; left: 2.5vw; top: 30px; display: block; width: 34px; height: 52px"><img src="assets/avatar.svg?v=ae7cb977f2" alt="" draggable="false" style="display: block; width: 100%; height: 100%"></a>
 <div data-nav aria-label="Site" role="navigation" style="position: absolute; z-index: 6; left: 0; right: 0; top: 0; padding: 30px 2.5vw; display: flex; align-items: center; pointer-events: none; color: #efefef; mix-blend-mode: difference">
-<a href="#top" aria-label="Vladyslav Burian, home" data-nav-ava style="pointer-events: auto; display: block; width: 34px; height: 52px"><img src="assets/avatar.svg?v=ae7cb977f2" alt="" draggable="false" style="display: block; width: 100%; height: 100%"></a>
+<span aria-hidden="true" style="display: block; width: 34px; height: 52px"></span>
 <ul data-nav-list style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: clamp(20px, 4.375vw, 84px); margin: 0; padding: 0; list-style: none">
 <li><a href="#about" data-roll style="--n: 5"><span data-o aria-hidden="true"><span style="--i: 0">a</span><span style="--i: 1">b</span><span style="--i: 2">o</span><span style="--i: 3">u</span><span style="--i: 4">t</span></span><span data-c aria-hidden="true"><span style="--i: 0">a</span><span style="--i: 1">b</span><span style="--i: 2">o</span><span style="--i: 3">u</span><span style="--i: 4">t</span></span><span data-sr>about</span></a></li>
 <li><a href="#services" data-roll style="--n: 8"><span data-o aria-hidden="true"><span style="--i: 0">s</span><span style="--i: 1">e</span><span style="--i: 2">r</span><span style="--i: 3">v</span><span style="--i: 4">i</span><span style="--i: 5">c</span><span style="--i: 6">e</span><span style="--i: 7">s</span></span><span data-c aria-hidden="true"><span style="--i: 0">s</span><span style="--i: 1">e</span><span style="--i: 2">r</span><span style="--i: 3">v</span><span style="--i: 4">i</span><span style="--i: 5">c</span><span style="--i: 6">e</span><span style="--i: 7">s</span></span><span data-sr>services</span></a></li>
@@ -650,7 +657,7 @@ class Component extends DCLogic {
     /* the bracket links: once the pointer has left a link, its copy rolls on downwards (as on the reference) */
     r.querySelectorAll('[data-roll]').forEach((a) => a.addEventListener('mouseleave', () => a.setAttribute('data-left', '')));
     /* on the live site the bar moves to the page itself, so it can invert every block under it, not only this first screen */
-    const nav = r.querySelector('[data-nav]'); if (nav && document.getElementById('b-home')) document.body.appendChild(nav);
+    const nav = r.querySelector('[data-nav]'), ava = r.querySelector('[data-nav-ava]'); if (nav && document.getElementById('b-home')) { document.body.appendChild(nav); document.body.appendChild(ava); }
     /* the menu keeps its own clicks, so the badge under it stays still; Esc closes it */
     ['[data-veil]', '[data-panel]'].forEach((s) => ['pointerdown', 'pointermove', 'touchstart'].forEach((n) => r.querySelector(s).addEventListener(n, (e) => e.stopPropagation(), { passive: true })));
     this.esc = (e) => { if (e.key === 'Escape' && this.state.open) { this.shut(); r.querySelector('[data-menu]').focus(); } }; window.addEventListener('keydown', this.esc);
