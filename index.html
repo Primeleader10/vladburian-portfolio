@@ -163,7 +163,8 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 #b-work [data-cats] li:first-child{border-top:0}
 #b-work [data-desc],#b-work [data-name]{flex-shrink:0}
 #b-work [data-shot]{container-type:size}
-#b-work [data-cover]{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#b-work [data-cover]{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#b-work [data-shot]:has([data-cover]){background:#000!important}
 #b-work [data-mock]{position:absolute;left:50%;top:50%;height:calc(min(100cqh,75cqw) * 1.4);width:auto;max-width:none;translate:-50% -50%;transition:transform 1.1s cubic-bezier(.16,1,.3,1)}
 #b-work [data-card]:focus-visible{outline:2px solid #f03a2a;outline-offset:4px}
 #b-work [data-view]{opacity:0}
@@ -458,7 +459,7 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 <p data-label style="position: absolute; left: 2.5vw; top: var(--lt); margin: 0; display: flex; align-items: baseline; gap: 0.42em; color: #f03a2a; font-family: Geist, Arial, sans-serif; font-size: clamp(18px, 1.55vw, 22px); line-height: 1.2; letter-spacing: -0.01em; font-weight: 400"><svg aria-hidden="true" viewBox="0 0 22 30" style="width: 0.53em; height: 0.72em; overflow: visible" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1.5 30L9.5 0M12.5 30L20.5 0"/></svg>Recent projects</p>
 <div data-deck style="position: absolute; left: 2.5vw; right: 2.5vw; top: calc(var(--lt) + clamp(84px, 7.4vw, 110px)); bottom: max(20px, 2.5vw)">
 <a data-card href="https://summer-hill-e557.primeleader94.workers.dev" target="_blank" rel="noopener" style="position: absolute; inset: 0; z-index: 1; display: grid; grid-template-columns: 1.72fr 1fr; gap: 14px; box-sizing: border-box; padding: 14px; border-radius: 28px; background: #f6f6f6; color: #050606; text-decoration: none; transform-origin: 50% 0; will-change: transform; cursor: pointer">
-<div data-shot style="position: relative; overflow: hidden; border-radius: 18px; background: #1a120d"><picture><source media="(max-width: 700px)" srcset="assets/an-cover-phone-1200.webp?v=237814f43b 1200w, assets/an-cover-phone.webp?v=ac095c5675 2400w" sizes="92vw"><img src="assets/an-cover-1600.webp?v=4b8efe1cdb" srcset="assets/an-cover-1600.webp?v=4b8efe1cdb 1600w, assets/an-cover.webp?v=3965c2430a 3200w" sizes="62vw" alt="Atelier Nord website home page shown on a laptop" draggable="false" data-cover></picture></div>
+<div data-shot style="position: relative; overflow: hidden; border-radius: 18px; background: #1a120d"><picture><source media="(max-width: 700px)" srcset="assets/an-cover2-phone-1200.webp?v=0522d964f9 1200w, assets/an-cover2-phone.webp?v=7490498b63 2400w" sizes="92vw"><img src="assets/an-cover2-1600.webp?v=3d7eeeef66" srcset="assets/an-cover2-1600.webp?v=3d7eeeef66 1600w, assets/an-cover2.webp?v=ef8f90f3d4 3200w" sizes="62vw" alt="Atelier Nord website home page shown on a laptop" draggable="false" data-cover></picture></div>
 <div data-info style="display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; padding: clamp(24px, 3vw, 44px) clamp(22px, 2.6vw, 40px) clamp(14px, 1.6vw, 24px); border: 1px solid #0506061a; border-radius: 18px; overflow: hidden">
 <p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 14px; line-height: 1.4; letter-spacing: 0.02em; font-weight: 400; text-transform: uppercase">(2026)</p>
 <h3 data-name style="margin: clamp(18px, 2.2vw, 32px) 0 0; font-family: Geist, Arial, sans-serif; font-size: clamp(54px, 4.3vw, 66px); line-height: 1.08; letter-spacing: -0.045em; font-weight: 400">Atelier Nord</h3>
