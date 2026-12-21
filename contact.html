@@ -124,7 +124,7 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 #b-contact-page [data-cmain]{position:relative;z-index:1;box-sizing:border-box;max-width:1180px;margin:0 auto;padding:clamp(170px,24vh,250px) 5vw clamp(90px,12vh,140px)}
 #b-contact-page [data-ctitle]{margin:18px 0 0;text-align:center;font-family:"League Gothic",Impact,sans-serif;font-weight:400;font-size:clamp(88px,11.1vw,160px);line-height:.8;letter-spacing:0;text-transform:uppercase;color:#fff}
 #b-contact-page [data-eyebrow]{margin:0;text-align:center;font-family:"Geist Mono",monospace;font-size:14px;line-height:20px;letter-spacing:.02em;text-transform:uppercase;color:#f03a2a}
-#b-contact-page [data-cform]{margin-top:clamp(90px,14vh,150px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(48px,6vh,70px) clamp(28px,4.5vw,64px)}
+#b-contact-page [data-cform]{margin-top:clamp(90px,14vh,150px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(48px,6vh,70px) clamp(28px,4.5vw,64px)}
 #b-contact-page [data-field]{position:relative;display:grid;gap:14px}
 #b-contact-page [data-field].wide{grid-column:1 / -1}
 #b-contact-page [data-field] label{font-family:"Geist Mono",monospace;font-size:14px;line-height:20px;letter-spacing:.02em;text-transform:uppercase;color:#d3d7d9}
@@ -234,9 +234,10 @@ html.red body>[data-nav]{opacity:0;transform:translateY(-24px);pointer-events:no
 <form data-cform novalidate onSubmit="{{ send }}" aria-describedby="cstatus">
 <div data-field data-rise style="--d: 3"><label for="cname">What’s your name</label><input id="cname" name="name" type="text" autocomplete="name" placeholder="Jane Smith"><p data-err id="cname-err" aria-live="polite"></p></div>
 <div data-field data-rise style="--d: 4"><label for="cmail">Your e-mail</label><input id="cmail" name="email" type="email" autocomplete="email" placeholder="jane@studio.com"><p data-err id="cmail-err" aria-live="polite"></p></div>
-<div data-field class="wide" data-rise style="--d: 5"><label for="cmsg">Tell me about your project</label><textarea id="cmsg" name="message" rows="4" placeholder="A new brand, a product, a website…"></textarea><p data-err id="cmsg-err" aria-live="polite"></p></div>
+<div data-field data-rise style="--d: 5"><label for="ctg">Telegram <span style="color: #ffffff73">(optional)</span></label><input id="ctg" name="telegram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username"><p data-err id="ctg-err" aria-live="polite"></p></div>
+<div data-field class="wide" data-rise style="--d: 6"><label for="cmsg">Tell me about your project</label><textarea id="cmsg" name="message" rows="4" placeholder="A new brand, a product, a website…"></textarea><p data-err id="cmsg-err" aria-live="polite"></p></div>
 <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0">
-<button data-send type="submit" data-rise style="--d: 6">Send message <svg viewBox="0 0 21 21" fill="none" aria-hidden="true"><path d="M1.81 19.12L19.44 1.44M5.77 1.25L19.65 1.23L19.69 15.11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button data-send type="submit" data-rise style="--d: 7">Send message <svg viewBox="0 0 21 21" fill="none" aria-hidden="true"><path d="M1.81 19.12L19.44 1.44M5.77 1.25L19.65 1.23L19.69 15.11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <p data-status id="cstatus" aria-live="polite" aria-atomic="true"></p>
 </form>
 <div data-cinfo>
@@ -283,18 +284,19 @@ class Component extends DCLogic {
     this.send = (e) => {
       e.preventDefault(); const r = this.root.current; if (!r) return;
       const f = (id) => r.querySelector('#' + id), say = (id, t) => { f(id + '-err').textContent = t; f(id).closest('[data-field]').classList.toggle('bad', !!t); };
-      const name = f('cname').value.trim(), mail = f('cmail').value.trim(), msg = f('cmsg').value.trim();
+      const name = f('cname').value.trim(), mail = f('cmail').value.trim(), msg = f('cmsg').value.trim(); let tg = f('ctg').value.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@+/, ''); const tgOk = !tg || /^[A-Za-z0-9_]{5,32}$/.test(tg);
       say('cname', name ? '' : 'Enter your name');
       say('cmail', !mail ? 'Enter your e-mail' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? '' : 'This e-mail looks incomplete');
       say('cmsg', msg ? '' : 'Tell me a little about the project');
+      say('ctg', tgOk ? '' : 'A Telegram username has 5–32 letters, digits or _');
       const st = r.querySelector('[data-status]');
-      if (!name || !msg || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { st.textContent = ''; r.querySelector('[data-field].bad input, [data-field].bad textarea').focus(); return; }
+      if (!name || !msg || !tgOk || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { st.textContent = ''; r.querySelector('[data-field].bad input, [data-field].bad textarea').focus(); return; }
       if (r.querySelector('[name=botcheck]').checked) return;
       /* the request goes straight to Web3Forms, which mails it to vlad.burian.design@gmail.com */
       const btn = r.querySelector('[data-send]'), label = btn.firstChild;
       btn.disabled = true; label.textContent = 'Sending… '; st.textContent = '';
       fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: 'b5e24476-75f3-4d13-80af-ff28440857a9', subject: 'New project request from ' + name, from_name: 'Portfolio site', name, email: mail, replyto: mail, message: msg }) })
+        body: JSON.stringify({ access_key: 'b5e24476-75f3-4d13-80af-ff28440857a9', subject: 'New project request from ' + name, from_name: 'Portfolio site', name, email: mail, telegram: tg ? '@' + tg + ' (https://t.me/' + tg + ')' : 'not given', replyto: mail, message: msg }) })
         .then((res) => res.json().then((d) => ({ ok: res.ok && d.success, d })))
         .then(({ ok }) => {
           if (!ok) throw new Error('not sent');
